@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Exam Report – ProctorAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body class="report-body">
+
+<div class="report-wrapper">
+
+  <!-- Report Header -->
+  <div class="report-header">
+    <div class="report-logo">ProctorAI</div>
+    <h1>Exam Misconduct Report</h1>
+    <p class="report-sub">AI-Based Proctoring System – Automated Analysis</p>
+  </div>
+
+  <!-- Verdict Banner -->
+  {% if total_warnings == 0 %}
+  <div class="verdict-banner green">
+    <div class="verdict-icon">✅</div>
+    <div>
+      <h2>Clean Record</h2>
+      <p>No suspicious activity was detected during this exam session.</p>
+    </div>
+  </div>
+  {% elif total_warnings <= 3 %}
+  <div class="verdict-banner yellow">
+    <div class="verdict-icon">⚠️</div>
+    <div>
+      <h2>Minor Infractions</h2>
+      <p>A small number of warnings were recorded. Manual review recommended.</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="verdict-banner red">
+    <div class="verdict-icon">🚨</div>
+    <div>
+      <h2>Significant Violations Detected</h2>
+      <p>Multiple warnings were triggered. This session requires immediate manual review.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Student Info -->
+  <div class="report-section">
+    <h3 class="section-title">Student Information</h3>
+    <div class="info-grid">
+      <div class="info-cell">
+        <span class="info-label">Student Name</span>
+        <span class="info-value">{{ session.student_name }}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Roll Number</span>
+        <span class="info-value mono">{{ session.roll_number }}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Exam ID</span>
+        <span class="info-value mono">{{ session.exam_id }}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Session ID</span>
+        <span class="info-value mono">#{{ session.id }}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Start Time</span>
+        <span class="info-value mono">{{ session.start_time[:19].replace('T', ' ') if session.start_time else '–' }}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">End Time</span>
+        <span class="info-value mono">{{ session.end_time[:19].replace('T', ' ') if session.end_time else 'Not ended' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning Summary -->
+  <div class="report-section">
+    <h3 class="section-title">Warning Summary</h3>
+    <div class="warn-summary-grid">
+      <div class="ws-card {% if counts.get('no_face', 0) > 0 %}ws-alert{% endif %}">
+        <div class="ws-icon">👤</div>
+        <div class="ws-num">{{ counts.get('no_face', 0) }}</div>
+        <div class="ws-label">No Face</div>
+      </div>
+      <div class="ws-card {% if counts.get('multiple_faces', 0) > 0 %}ws-alert{% endif %}">
+        <div class="ws-icon">👥</div>
+        <div class="ws-num">{{ counts.get('multiple_faces', 0) }}</div>
+        <div class="ws-label">Multiple Faces</div>
+      </div>
+      <div class="ws-card {% if counts.get('looking_away', 0) > 0 %}ws-warn{% endif %}">
+        <div class="ws-icon">👁️</div>
+        <div class="ws-num">{{ counts.get('looking_away', 0) }}</div>
+        <div class="ws-label">Looking Away</div>
+      </div>
+      <div class="ws-card {% if counts.get('phone_detected', 0) > 0 %}ws-alert{% endif %}">
+        <div class="ws-icon">📱</div>
+        <div class="ws-num">{{ counts.get('phone_detected', 0) }}</div>
+        <div class="ws-label">Phone Detected</div>
+      </div>
+      <div class="ws-card {% if counts.get('tab_switch', 0) > 0 %}ws-warn{% endif %}">
+        <div class="ws-icon">🔀</div>
+        <div class="ws-num">{{ counts.get('tab_switch', 0) }}</div>
+        <div class="ws-label">Tab Switches</div>
+      </div>
+      <div class="ws-card ws-total">
+        <div class="ws-icon">⚡</div>
+        <div class="ws-num">{{ total_warnings }}</div>
+        <div class="ws-label">Total Warnings</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Log Table -->
+  {% if logs %}
+  <div class="report-section">
+    <h3 class="section-title">Detailed Event Log</h3>
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Warning Type</th>
+            <th>Description</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr class="{% if log.warning_type in ['no_face','multiple_faces','phone_detected'] %}log-row-alert{% elif log.warning_type in ['looking_away','tab_switch'] %}log-row-warn{% endif %}">
+            <td>{{ loop.index }}</td>
+            <td>
+              <span class="log-type-badge type-{{ log.warning_type }}">
+                {{ log.warning_type.replace('_', ' ') | title }}
+              </span>
+            </td>
+            <td>{{ log.description or '–' }}</td>
+            <td class="mono">{{ log.timestamp[:19].replace('T', ' ') if log.timestamp else '–' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="report-section">
+    <div class="empty-state">
+      <div class="empty-icon">✅</div>
+      <h3>No Warnings Recorded</h3>
+      <p>The student completed this exam without triggering any proctoring alerts.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- AI Assessment -->
+  <div class="report-section">
+    <h3 class="section-title">Automated Assessment</h3>
+    <div class="assessment-box">
+      {% if total_warnings == 0 %}
+        <p>🟢 <strong>Assessment:</strong> The student demonstrated exemplary exam conduct. No violations were detected by the AI monitoring system throughout the examination period.</p>
+      {% elif total_warnings <= 2 %}
+        <p>🟡 <strong>Assessment:</strong> Minor anomalies were detected. These could be attributed to environmental factors (poor lighting, network latency). Human review is recommended before taking action.</p>
+      {% elif total_warnings <= 5 %}
+        <p>🟠 <strong>Assessment:</strong> Multiple suspicious events were logged. The pattern of violations suggests potential misconduct. Detailed manual review and comparison with answer sheet is strongly advised.</p>
+      {% else %}
+        <p>🔴 <strong>Assessment:</strong> A significant number of violations were detected across multiple categories. The proctoring AI has flagged this session as HIGH RISK. Immediate manual review and disciplinary consideration is recommended.</p>
+      {% endif %}
+      <p class="assessment-disclaimer">⚠️ This report is generated by an automated AI system. All flagged events should be reviewed by a human invigilator before any disciplinary action is taken.</p>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="report-actions">
+    <button onclick="window.print()" class="btn-primary">🖨️ Print Report</button>
+    <a href="/admin" class="btn-secondary">← Admin Dashboard</a>
+    <a href="/login" class="btn-secondary">New Session →</a>
+  </div>
+
+  <div class="report-footer">
+    Generated by ProctorAI v1.0 &nbsp;|&nbsp; {{ session.end_time[:10] if session.end_time else 'In Progress' }}
+    &nbsp;|&nbsp; B.Tech Final Year Project
+  </div>
+
+</div>
+</body>
+</html>

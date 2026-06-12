@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – ProctorAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body class="admin-body">
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon-sm">AI</div>
+      <div>
+        <div class="sidebar-title">ProctorAI</div>
+        <div class="sidebar-sub">Admin Console</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/admin" class="nav-item active">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+        Dashboard
+      </a>
+      <a href="/login" class="nav-item">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+        New Exam Session
+      </a>
+    </nav>
+
+    <!-- Stats Summary -->
+    <div class="sidebar-stats">
+      <div class="stat-item">
+        <span class="stat-num">{{ sessions | length }}</span>
+        <span class="stat-label">Total Sessions</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">{{ sessions | selectattr('status', 'equalto', 'active') | list | length }}</span>
+        <span class="stat-label">Active Now</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num" id="totalWarnings">–</span>
+        <span class="stat-label">Total Warnings</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Exam Sessions</h1>
+        <p class="admin-page-sub">Monitor all student exam sessions and suspicious activity</p>
+      </div>
+      <div class="topbar-actions">
+        <input type="text" id="searchInput" placeholder="Search student / exam…" class="search-input" oninput="filterTable()"/>
+        <button class="btn-refresh" onclick="location.reload()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+      <div class="summary-card red">
+        <div class="sc-label">High Risk (&gt;5 warnings)</div>
+        <div class="sc-value" id="highRisk">–</div>
+      </div>
+      <div class="summary-card yellow">
+        <div class="sc-label">Medium Risk (2–5 warnings)</div>
+        <div class="sc-value" id="medRisk">–</div>
+      </div>
+      <div class="summary-card green">
+        <div class="sc-label">Clean Sessions (0–1 warnings)</div>
+        <div class="sc-value" id="cleanSess">–</div>
+      </div>
+      <div class="summary-card blue">
+        <div class="sc-label">Completed Sessions</div>
+        <div class="sc-value">{{ sessions | selectattr('status', 'equalto', 'completed') | list | length }}</div>
+      </div>
+    </div>
+
+    <!-- Sessions Table -->
+    {% if sessions %}
+    <div class="table-wrap">
+      <table class="admin-table" id="sessionsTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student</th>
+            <th>Roll No.</th>
+            <th>Exam ID</th>
+            <th>Start Time</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th>Warnings</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          {% for s in sessions %}
+          <tr class="session-row {% if s.warning_count > 5 %}row-red{% elif s.warning_count >= 2 %}row-yellow{% endif %}"
+              data-session="{{ s.id }}"
+              data-warnings="{{ s.warning_count }}">
+            <td class="td-id">{{ s.id }}</td>
+            <td class="td-name"><strong>{{ s.student_name }}</strong></td>
+            <td><code>{{ s.roll_number }}</code></td>
+            <td><code>{{ s.exam_id }}</code></td>
+            <td class="td-time">{{ s.start_time[:19].replace('T', ' ') if s.start_time else '–' }}</td>
+            <td class="td-dur" id="dur-{{ s.id }}">–</td>
+            <td>
+              <span class="status-badge {% if s.status == 'active' %}badge-active{% else %}badge-done{% endif %}">
+                {{ s.status | upper }}
+              </span>
+            </td>
+            <td>
+              <span class="warn-pill {% if s.warning_count > 5 %}warn-high{% elif s.warning_count >= 2 %}warn-med{% else %}warn-low{% endif %}">
+                {{ s.warning_count }}
+              </span>
+            </td>
+            <td class="td-actions">
+              <button class="btn-sm btn-view" onclick="viewDetail({{ s.id }})">View</button>
+              <a href="/report/{{ s.id }}" class="btn-sm btn-report">Report</a>
+              <button class="btn-sm btn-del" onclick="deleteSession({{ s.id }})">Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <h3>No exam sessions yet</h3>
+      <p>Sessions will appear here once students start their exams.</p>
+      <a href="/login" class="btn-primary">Create Test Session</a>
+    </div>
+    {% endif %}
+  </main>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal" style="display:none;">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <h3 id="detailTitle">Session Detail</h3>
+      <button class="modal-close" onclick="document.getElementById('detailModal').style.display='none'">✕</button>
+    </div>
+    <div id="detailContent" class="detail-content">
+      <div class="loading-spinner"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Compute durations and summary counts ── */
+document.addEventListener('DOMContentLoaded', () => {
+  const rows = document.querySelectorAll('.session-row');
+  let total = 0, high = 0, med = 0, clean = 0;
+
+  rows.forEach(row => {
+    const sid  = row.dataset.session;
+    const warn = parseInt(row.dataset.warnings) || 0;
+    total += warn;
+    if (warn > 5)      high++;
+    else if (warn >= 2) med++;
+    else                clean++;
+  });
+
+  document.getElementById('totalWarnings').textContent = total;
+  document.getElementById('highRisk').textContent  = high;
+  document.getElementById('medRisk').textContent   = med;
+  document.getElementById('cleanSess').textContent = clean;
+});
+
+/* ── Search / filter ── */
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.session-row').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+/* ── View detail logs ── */
+async function viewDetail(sessionId) {
+  document.getElementById('detailTitle').textContent = `Session #${sessionId} – Warning Log`;
+  document.getElementById('detailContent').innerHTML = '<div class="loading-spinner"></div>';
+  document.getElementById('detailModal').style.display = 'flex';
+
+  try {
+    const res  = await fetch(`/admin/session/${sessionId}`);
+    const logs = await res.json();
+
+    if (!logs.length) {
+      document.getElementById('detailContent').innerHTML =
+        '<p class="text-center muted">No warnings recorded for this session.</p>';
+      return;
+    }
+
+    // Build warning type summary
+    const counts = {};
+    logs.forEach(l => counts[l.warning_type] = (counts[l.warning_type] || 0) + 1);
+
+    let summaryHtml = '<div class="detail-summary">';
+    for (const [type, cnt] of Object.entries(counts)) {
+      summaryHtml += `<span class="summary-chip">${type.replace(/_/g,' ')}: <strong>${cnt}</strong></span>`;
+    }
+    summaryHtml += '</div>';
+
+    let tableHtml = `
+      <table class="detail-table">
+        <thead><tr><th>#</th><th>Type</th><th>Description</th><th>Timestamp</th></tr></thead>
+        <tbody>
+    `;
+    logs.forEach((l, i) => {
+      tableHtml += `
+        <tr>
+          <td>${i + 1}</td>
+          <td><span class="warn-chip">${l.warning_type.replace(/_/g,' ')}</span></td>
+          <td>${l.description || '–'}</td>
+          <td class="mono">${l.timestamp.replace('T', ' ').substring(0, 19)}</td>
+        </tr>
+      `;
+    });
+    tableHtml += '</tbody></table>';
+
+    document.getElementById('detailContent').innerHTML = summaryHtml + tableHtml;
+  } catch (e) {
+    document.getElementById('detailContent').innerHTML = '<p class="error">Failed to load logs.</p>';
+  }
+}
+
+/* ── Delete session ── */
+async function deleteSession(sid) {
+  if (!confirm(`Delete session #${sid} and all its logs? This cannot be undone.`)) return;
+  const res = await fetch(`/admin/delete/${sid}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.status === 'deleted') {
+    document.querySelector(`[data-session="${sid}"]`).remove();
+  }
+}
+</script>
+</body>
+</html>

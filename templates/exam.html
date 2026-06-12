@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Exam in Progress – ProctorAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body class="exam-body">
+
+<!-- Top navigation bar -->
+<nav class="exam-nav">
+  <div class="nav-brand">
+    <div class="nav-dot" id="statusDot"></div>
+    <span>ProctorAI</span>
+  </div>
+  <div class="nav-info">
+    <span class="nav-badge">{{ student_name }}</span>
+    <span class="nav-badge">{{ roll_number }}</span>
+    <span class="nav-badge exam-id-badge">{{ exam_id }}</span>
+  </div>
+  <div class="nav-timer" id="examTimer">00:00:00</div>
+</nav>
+
+<!-- Warning Banner (hidden by default) -->
+<div class="warning-banner" id="warningBanner">
+  <div class="warning-banner-inner">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    <span id="warningBannerText">Warning</span>
+  </div>
+  <span id="warningCount" class="warning-count-badge">0 warnings</span>
+</div>
+
+<!-- Main layout -->
+<main class="exam-main">
+
+  <!-- LEFT: Webcam + Status Panel -->
+  <aside class="proctor-panel">
+    <div class="panel-header">
+      <span class="panel-tag">LIVE MONITORING</span>
+      <div class="recording-badge">
+        <span class="rec-dot"></span> REC
+      </div>
+    </div>
+
+    <!-- Webcam Feed -->
+    <div class="webcam-container" id="webcamContainer">
+      <img id="videoFeed" src="/video_feed" alt="Webcam Feed" class="video-feed"/>
+      <div class="webcam-overlay">
+        <div class="scan-line"></div>
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+      </div>
+    </div>
+
+    <!-- Detection Status Cards -->
+    <div class="detection-grid">
+      <div class="det-card" id="card-face">
+        <div class="det-icon">👤</div>
+        <div class="det-info">
+          <span class="det-label">Face</span>
+          <span class="det-value" id="faceStatus">Detecting…</span>
+        </div>
+        <div class="det-indicator" id="ind-face"></div>
+      </div>
+
+      <div class="det-card" id="card-gaze">
+        <div class="det-icon">👁️</div>
+        <div class="det-info">
+          <span class="det-label">Gaze</span>
+          <span class="det-value" id="gazeStatus">Detecting…</span>
+        </div>
+        <div class="det-indicator" id="ind-gaze"></div>
+      </div>
+
+      <div class="det-card" id="card-phone">
+        <div class="det-icon">📱</div>
+        <div class="det-info">
+          <span class="det-label">Phone</span>
+          <span class="det-value" id="phoneStatus">Not Detected</span>
+        </div>
+        <div class="det-indicator" id="ind-phone"></div>
+      </div>
+
+      <div class="det-card" id="card-tab">
+        <div class="det-icon">🔒</div>
+        <div class="det-info">
+          <span class="det-label">Tab</span>
+          <span class="det-value" id="tabStatus">Active</span>
+        </div>
+        <div class="det-indicator" id="ind-tab"></div>
+      </div>
+    </div>
+
+    <!-- Warning Log -->
+    <div class="warning-log-box">
+      <div class="wlog-header">
+        <span>Warning Log</span>
+        <span id="totalWarnCount" class="wlog-count">0</span>
+      </div>
+      <ul id="warningLog" class="wlog-list">
+        <li class="wlog-empty">No warnings yet. Stay focused!</li>
+      </ul>
+    </div>
+
+    <!-- End Exam Button -->
+    <button class="btn-end-exam" id="endExamBtn" onclick="endExam()">
+      End Exam &amp; Submit
+    </button>
+  </aside>
+
+  <!-- RIGHT: Question Paper -->
+  <section class="exam-paper">
+    <div class="paper-header">
+      <h2>Sample Examination</h2>
+      <p class="paper-meta">{{ exam_id }} &nbsp;|&nbsp; Time: 3 Hours &nbsp;|&nbsp; Max Marks: 100</p>
+      <div class="paper-divider"></div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="paper-instructions">
+      <h3>General Instructions</h3>
+      <ol>
+        <li>All questions are compulsory.</li>
+        <li>Do not switch tabs or open other applications during the exam.</li>
+        <li>Keep your face visible and look at the screen at all times.</li>
+        <li>Mobile phones and electronic devices are strictly prohibited.</li>
+        <li>Write answers in the answer sheet provided.</li>
+      </ol>
+    </div>
+
+    <!-- Questions -->
+    <div class="question-section">
+      <h3>Section A – Short Answer (2 × 10 = 20 Marks)</h3>
+
+      <div class="question-card">
+        <div class="q-num">Q1</div>
+        <div class="q-body">
+          <p>Define the term <em>Artificial Intelligence</em>. How does it differ from conventional programming? Provide two real-world examples.</p>
+          <div class="q-marks">[2 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q2</div>
+        <div class="q-body">
+          <p>State the difference between <em>supervised</em> and <em>unsupervised learning</em> in Machine Learning.</p>
+          <div class="q-marks">[2 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q3</div>
+        <div class="q-body">
+          <p>What is a <em>Convolutional Neural Network (CNN)</em>? List its main layers.</p>
+          <div class="q-marks">[2 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q4</div>
+        <div class="q-body">
+          <p>Define <em>overfitting</em> and <em>underfitting</em>. How can regularisation help?</p>
+          <div class="q-marks">[2 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q5</div>
+        <div class="q-body">
+          <p>What is <em>Transfer Learning</em>? Give one popular pre-trained model used in image classification.</p>
+          <div class="q-marks">[2 Marks]</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-section">
+      <h3>Section B – Long Answer (10 × 4 = 40 Marks)</h3>
+
+      <div class="question-card">
+        <div class="q-num">Q6</div>
+        <div class="q-body">
+          <p>Explain the architecture of a Recurrent Neural Network (RNN). Discuss the vanishing gradient problem and how LSTM addresses it. Draw a diagram and explain each gate.</p>
+          <div class="q-marks">[10 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q7</div>
+        <div class="q-body">
+          <p>Describe the Random Forest algorithm. Compare it with a single Decision Tree. What are ensemble methods? When should you prefer Random Forest over Gradient Boosting?</p>
+          <div class="q-marks">[10 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q8</div>
+        <div class="q-body">
+          <p>Explain the Transformer architecture. Describe the self-attention mechanism with mathematical notation. How did Transformers change the field of NLP?</p>
+          <div class="q-marks">[10 Marks]</div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <div class="q-num">Q9</div>
+        <div class="q-body">
+          <p>What is Reinforcement Learning? Define: Agent, Environment, State, Action, and Reward. Explain the Q-learning algorithm with a maze-solving example.</p>
+          <div class="q-marks">[10 Marks]</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-section">
+      <h3>Section C – Case Study (40 Marks)</h3>
+      <div class="question-card highlighted-q">
+        <div class="q-num">Q10</div>
+        <div class="q-body">
+          <p>You are tasked with building an <strong>AI-based exam proctoring system</strong> for a university. The system must detect:</p>
+          <ul>
+            <li>Number of faces in webcam feed</li>
+            <li>Student looking away from screen</li>
+            <li>Presence of mobile devices</li>
+            <li>Browser tab switches</li>
+          </ul>
+          <p>Design the complete system including:</p>
+          <ol type="a">
+            <li>System architecture diagram (8 marks)</li>
+            <li>Choice of ML models and justification (10 marks)</li>
+            <li>Database schema for logging (8 marks)</li>
+            <li>Privacy and ethical considerations (7 marks)</li>
+            <li>Limitations and future improvements (7 marks)</li>
+          </ol>
+          <div class="q-marks">[40 Marks]</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="paper-footer">
+      — End of Question Paper —
+    </div>
+  </section>
+</main>
+
+<!-- Tab-switch overlay modal -->
+<div class="modal-overlay" id="tabModal">
+  <div class="modal-card">
+    <div class="modal-icon warning">⚠️</div>
+    <h3>Tab Switch Detected!</h3>
+    <p>You left the exam window. This incident has been recorded and reported to the invigilator.</p>
+    <button onclick="dismissTabWarning()" class="btn-primary">Return to Exam</button>
+  </div>
+</div>
+
+<!-- End exam confirmation modal -->
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-icon info">📋</div>
+    <h3>End Exam?</h3>
+    <p>Are you sure you want to submit and end the exam? This action cannot be undone.</p>
+    <div class="modal-btns">
+      <button onclick="confirmEndExam()" class="btn-primary">Yes, Submit</button>
+      <button onclick="document.getElementById('endModal').style.display='none'" class="btn-secondary">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
